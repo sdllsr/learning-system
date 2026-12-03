@@ -670,18 +670,49 @@ function openPrint(){
     const name = '练习卷-'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'.pdf';
     html2pdf().set({
       margin:[0,0,0,0],
-      filename:name,
       html2canvas:{scale:2, useCORS:true, backgroundColor:'#ffffff'},
       jsPDF:{unit:'mm', format:'a4', orientation:'portrait'}
-    }).from(sheet).save().then(()=>{
+    }).from(sheet).toPdf().get('pdf').then(function(pdf){
       sheet.classList.remove('pdf-mode');
-      toast('PDF 已生成：'+name+'（在下载/文件管理中查看）');
+      const blob = pdf.output('blob');
+      const file = new File([blob], name, {type:'application/pdf'});
+      window.__pdfFile = file;
+      // 支持系统分享（面板里含微信/QQ）→ 弹选择；否则直接下载
+      if(navigator.canShare && navigator.canShare({files:[file]})){
+        openModal('<h3>PDF 已生成</h3><div class="mdesc">'+name+'（A4，共 '+items.length+' 题）</div>'
+          +'<div class="row" style="margin-top:12px"><button class="btn ghost" style="flex:1" onclick="downloadPdfBlob()">⬇ 下载到本机</button>'
+          +'<button class="btn primary" style="flex:1" onclick="sharePdfFile()">📤 分享到微信 / QQ</button></div>');
+      }else{
+        downloadPdfBlob();
+        toast('PDF 已生成：'+name+'（在下载/文件管理中查看）');
+      }
     }).catch(e=>{
       sheet.classList.remove('pdf-mode');
       toast('PDF 生成失败：'+((e&&e.message)||'请重试'));
     });
   }else{
     setTimeout(()=>window.print(), 120); // 桌面浏览器回退系统打印
+  }
+}
+function downloadPdfBlob(){
+  const f = window.__pdfFile; if(!f) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(f); a.download = f.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  toast('已开始下载：'+f.name);
+}
+async function sharePdfFile(){
+  const f = window.__pdfFile; if(!f) return;
+  try{
+    if(navigator.share){
+      await navigator.share({ files:[f], title:f.name, text:'孩子的练习卷' });
+      closeModal();
+      toast('已调起分享面板，选择微信发送即可');
+    }else{
+      toast('当前浏览器不支持直接分享，请点「下载到本机」后从文件管理里发送');
+    }
+  }catch(e){
+    if(e && e.name!=='AbortError') toast('分享失败：'+((e&&e.message)||'请重试'));
   }
 }
 
