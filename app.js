@@ -544,15 +544,26 @@ async function startAIQuiz(cfg){
   }
 }
 async function callAI(cfg, messages){
-  const res = await fetch(cfg.baseUrl.replace(/\/$/,'')+'/chat/completions', {
-    method:'POST',
-    headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+cfg.apiKey },
-    body: JSON.stringify({ model:cfg.model, messages, temperature:0.8, max_tokens:4000 })
-  });
-  if(!res.ok) throw new Error('HTTP '+res.status);
+  const ctrl = new AbortController();
+  const timer = setTimeout(()=>ctrl.abort(), 90000); // 90 秒超时
+  let res;
+  try{
+    res = await fetch(cfg.baseUrl.replace(/\/$/,'')+'/chat/completions', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+cfg.apiKey },
+      body: JSON.stringify({ model:cfg.model, messages, temperature:0.8, max_tokens:4000 }),
+      signal: ctrl.signal
+    });
+  }catch(e){
+    clearTimeout(timer);
+    if(e && e.name==='AbortError') throw new Error('出题接口 90 秒无响应（网络不通或被拦截）');
+    throw new Error('无法连接出题接口（'+cfg.baseUrl+'），请检查网络');
+  }
+  clearTimeout(timer);
+  if(!res.ok) throw new Error('出题接口返回 HTTP '+res.status);
   const data = await res.json();
   const content = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-  if(!content) throw new Error('返回内容为空');
+  if(!content) throw new Error('模型返回内容为空（可能思考耗尽额度，请重试或减少题量）');
   return content;
 }
 function extractJSON(content){
