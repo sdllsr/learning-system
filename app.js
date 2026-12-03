@@ -677,15 +677,14 @@ function openPrint(){
       const blob = pdf.output('blob');
       const file = new File([blob], name, {type:'application/pdf'});
       window.__pdfFile = file;
-      // 支持系统分享（面板里含微信/QQ）→ 弹选择；否则直接下载
-      if(navigator.canShare && navigator.canShare({files:[file]})){
-        openModal('<h3>PDF 已生成</h3><div class="mdesc">'+name+'（A4，共 '+items.length+' 题）</div>'
-          +'<div class="row" style="margin-top:12px"><button class="btn ghost" style="flex:1" onclick="downloadPdfBlob()">⬇ 下载到本机</button>'
-          +'<button class="btn primary" style="flex:1" onclick="sharePdfFile()">📤 分享到微信 / QQ</button></div>');
-      }else{
-        downloadPdfBlob();
-        toast('PDF 已生成：'+name+'（在下载/文件管理中查看）');
-      }
+      const canShare = !!(navigator.share);
+      openModal('<h3>PDF 已生成</h3><div class="mdesc">'+name+'（A4，共 '+items.length+' 题）</div>'
+        +(canShare
+          ? '<div class="row" style="margin-top:12px"><button class="btn ghost" style="flex:1" onclick="downloadPdfBlob()">⬇ 下载到本机</button>'
+            +'<button class="btn primary" style="flex:1" onclick="sharePdfFile()">📤 分享到微信 / QQ</button></div>'
+          : '<div class="mdesc" style="margin-top:10px">当前浏览器不支持直接调起分享面板，请点下方按钮下载，再从手机「文件管理」里选择该 PDF 发送给微信好友。</div>'
+            +'<div class="row" style="margin-top:12px"><button class="btn primary block" onclick="downloadPdfBlob()">⬇ 下载到本机</button></div>')
+      );
     }).catch(e=>{
       sheet.classList.remove('pdf-mode');
       toast('PDF 生成失败：'+((e&&e.message)||'请重试'));
