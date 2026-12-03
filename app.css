@@ -252,7 +252,7 @@ body{
 
 /* ---------- print sheet ---------- */
 .print-sheet{display:none}
-.print-sheet.pdf-mode{display:block;position:fixed;left:-9999px;top:0;width:210mm;background:#fff;padding:10mm;z-index:-1}
+.print-sheet.pdf-mode{display:block;position:absolute;left:-9999px;top:0;width:210mm;background:#fff;padding:10mm}
 @media print{
   body{background:#fff}
   .desktop-tip,.app{display:none!important}
