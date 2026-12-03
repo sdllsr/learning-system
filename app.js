@@ -825,9 +825,12 @@ function saveCloudConfig(){
   }catch(e){ toast('保存失败：'+e.message); }
 }
 function cloudApiUrl(){ const c = getCloudConfig(); return 'https://api.github.com/repos/'+c.username+'/'+c.repo+'/contents/backup.json'; }
-async function cloudBackupNow(){
+async function cloudBackupNow(btn, silent){
   const c = getCloudConfig();
-  if(!c.username || !c.repo || !c.token){ toast('请先在「我的」页配置云备份'); return false; }
+  if(!c.username || !c.repo || !c.token){ if(!silent) toast('请先在「我的」页配置云备份'); return false; }
+  const oldText = btn ? btn.textContent : '';
+  if(btn){ btn.disabled = true; btn.textContent = '备份中…'; }
+  if(!silent) toast('正在备份到云端…');
   try{
     const payload = { app:'学习管理系统', version:1, at:new Date().toISOString(), children:S.children, statuses:{} };
     S.children.forEach(ch=>{
@@ -853,17 +856,27 @@ async function cloudBackupNow(){
       }
     }
     localStorage.setItem('lms_last_cloud_backup', payload.at);
+    if(!silent) toast('云备份成功：'+S.children.length+' 个孩子');
     return true;
-  }catch(e){ toast('云备份失败：'+(e.message||'请检查 Token 与网络')); return false; }
+  }catch(e){ if(!silent) toast('云备份失败：'+(e.message||'请检查 Token 与网络')); return false; }
+  finally{ if(btn){ btn.disabled = false; btn.textContent = oldText || '备份'; } }
 }
 async function fetchJson(url, token, method, body){
-  const res = await fetch(url, {
-    method: method||'GET',
-    headers: { 'Authorization':'token '+token, 'Content-Type':'application/json', 'Accept':'application/vnd.github+json' },
-    body: body ? JSON.stringify(body) : undefined
-  });
-  if(!res.ok) throw new Error('HTTP '+res.status);
-  return await res.json();
+  const ctrl = new AbortController();
+  const timer = setTimeout(()=>ctrl.abort(), 30000); // 30 秒超时，避免请求挂起无反馈
+  try{
+    const res = await fetch(url, {
+      method: method||'GET',
+      headers: { 'Authorization':'token '+token, 'Content-Type':'application/json', 'Accept':'application/vnd.github+json' },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: ctrl.signal
+    });
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    return await res.json();
+  }catch(e){
+    if(e && e.name==='AbortError') throw new Error('网络超时（30 秒无响应），请检查网络');
+    throw e;
+  }finally{ clearTimeout(timer); }
 }
 function b64(s){ return btoa(unescape(encodeURIComponent(s))); }
 let cloudTimer = null;
@@ -871,11 +884,14 @@ function scheduleCloudBackup(){
   const c = getCloudConfig();
   if(!c.username || !c.repo || !c.token) return; // 未配置则静默跳过
   clearTimeout(cloudTimer);
-  cloudTimer = setTimeout(()=>{ cloudBackupNow(); }, 30000); // 数据变化后 30 秒静默备份
+  cloudTimer = setTimeout(()=>{ cloudBackupNow(null, true); }, 30000); // 数据变化后 30 秒静默备份
 }
-function cloudRestore(){
+function cloudRestore(btn){
   const c = getCloudConfig();
   if(!c.username || !c.repo || !c.token){ toast('请先在「我的」页配置云备份'); return; }
+  const oldText = btn ? btn.textContent : '';
+  if(btn){ btn.disabled = true; btn.textContent = '读取中…'; }
+  toast('正在读取云端备份…');
   fetchJson(cloudApiUrl(), c.token).then(data=>{
     const b64d = (data.content||'').replace(/\s/g,'');
     const json = decodeURIComponent(escape(atob(b64d)));
@@ -885,7 +901,11 @@ function cloudRestore(){
       +'<div class="row"><button class="btn ghost" style="flex:1" onclick="closeModal()">取消</button>'
       +'<button class="btn primary" style="flex:1" onclick="doCloudRestore()">确认恢复</button></div>');
     window.__pendingCloud = payload;
-  }).catch(e=> toast('读取云端失败：'+e.message));
+    if(btn){ btn.disabled = false; btn.textContent = oldText || '恢复'; }
+  }).catch(e=>{
+    toast('读取云端失败：'+e.message);
+    if(btn){ btn.disabled = false; btn.textContent = oldText || '恢复'; }
+  });
 }
 function doCloudRestore(){
   closeModal();
@@ -955,8 +975,8 @@ function viewProfile(){
     +'<div class="opt-row"><div><div class="lab">导入恢复</div><div class="des">选择备份文件覆盖本机数据；导入前会自动留底当前数据，可防误覆盖</div></div><button class="btn sm" onclick="importData()">导入</button></div>'
     +'<div class="opt-row" style="border-top:1px solid var(--line)"><div><div class="lab">☁️ 云备份（GitHub 私有仓库）</div><div class="des">配置后数据自动上传，换设备可一键恢复</div></div><span class="pill '+(cloudCfg.username&&cloudCfg.repo&&cloudCfg.token?'ai-status-ok':'ai-status-no')+'">'+(cloudCfg.username&&cloudCfg.repo&&cloudCfg.token?'已配置':'未配置')+'</span></div>'
     +'<div class="opt-row"><div><div class="lab">云备份配置</div><div class="des">填一次即可：GitHub 用户名 + 仓库名 + Token（仓库须为私有，数据不公开）</div></div><button class="btn sm" onclick="cloudPanel()">配置</button></div>'
-    +'<div class="opt-row"><div><div class="lab">立即云备份</div><div class="des">手动上传一次当前数据到云端</div></div><button class="btn sm" onclick="cloudBackupNow()">备份</button></div>'
-    +'<div class="opt-row"><div><div class="lab">从云端恢复</div><div class="des">用云端备份覆盖本机数据（本机旧数据自动留底）</div></div><button class="btn sm" onclick="cloudRestore()">恢复</button></div>'
+    +'<div class="opt-row"><div><div class="lab">立即云备份</div><div class="des">手动上传一次当前数据到云端</div></div><button class="btn sm" onclick="cloudBackupNow(this)">备份</button></div>'
+    +'<div class="opt-row"><div><div class="lab">从云端恢复</div><div class="des">用云端备份覆盖本机数据（本机旧数据自动留底）</div></div><button class="btn sm" onclick="cloudRestore(this)">恢复</button></div>'
     +'<div class="opt-row"><div><div class="lab">加载演示数据</div><div class="des">给当前孩子填入一组示例掌握标记</div></div><button class="btn sm" onclick="loadDemo()">加载</button></div>'
     +'<div class="opt-row"><div><div class="lab">清空掌握标记</div><div class="des">清空当前孩子的所有标记，不可撤销</div></div><button class="btn sm danger" onclick="resetData()">清空</button></div>'
     +'</div>'
