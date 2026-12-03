@@ -661,7 +661,28 @@ function openPrint(){
       '<li><b>'+(i+1)+'.</b> '+esc(it.a)+(it.note?'　<span class="ps-note">（讲解：'+esc(it.note)+'）</span>':'')+'</li>').join('')+'</ol>';
   }
   $('printSheet').innerHTML = head + qs + ans;
-  setTimeout(()=>window.print(), 120);
+  const sheet = $('printSheet');
+  // 手机浏览器不支持 window.print()，改为直接生成 PDF 下载
+  if(window.html2pdf){
+    sheet.classList.add('pdf-mode');
+    toast('正在生成 PDF…');
+    const d = new Date(), pad = n=>String(n).padStart(2,'0');
+    const name = '练习卷-'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'.pdf';
+    html2pdf().set({
+      margin:[0,0,0,0],
+      filename:name,
+      html2canvas:{scale:2, useCORS:true, backgroundColor:'#ffffff'},
+      jsPDF:{unit:'mm', format:'a4', orientation:'portrait'}
+    }).from(sheet).save().then(()=>{
+      sheet.classList.remove('pdf-mode');
+      toast('PDF 已生成：'+name+'（在下载/文件管理中查看）');
+    }).catch(e=>{
+      sheet.classList.remove('pdf-mode');
+      toast('PDF 生成失败：'+((e&&e.message)||'请重试'));
+    });
+  }else{
+    setTimeout(()=>window.print(), 120); // 桌面浏览器回退系统打印
+  }
 }
 
 /* ---------- 统计 ---------- */
