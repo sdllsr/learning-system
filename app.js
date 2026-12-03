@@ -717,7 +717,8 @@ function sumCard(num, lab, cls){
 
 /* ---------- 我的 ---------- */
 const AI_MODELS = [
-  {value:'xing4.1-preview', label:'Xing4.1-Preview（中国电信·星辰，默认）'},
+  {value:'deepseek-chat', label:'DeepSeek Chat（默认，便宜）'},
+  {value:'xing4.1-preview', label:'Xing4.1-Preview（中国电信·星辰）'},
   {value:'gpt-4o-mini', label:'GPT-4o mini（OpenAI，便宜）'},
   {value:'gpt-4o', label:'GPT-4o（OpenAI）'},
   {value:'claude-3-5-sonnet', label:'Claude 3.5 Sonnet（Anthropic）'},
@@ -726,9 +727,9 @@ const AI_MODELS = [
   {value:'deepseek-chat', label:'DeepSeek Chat（深度求索）'},
 ];
 const AI_DEFAULTS = {
-  baseUrl:'https://api-maas.teleai.com.cn/v1',
-  apiKey:'sk-41c8H6ZK4lMA2N8Xt9FR4SkF4yejZPIb2JofL6vOm5UrHj1BjYMK',
-  model:'xing4.1-preview'
+  baseUrl:'https://api.deepseek.com',
+  apiKey:'sk-04e35f1b60e745dab911c37d562da94c',
+  model:'deepseek-chat'
 };
 function getAIConfig(){
   let c = {};
