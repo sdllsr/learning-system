@@ -668,11 +668,6 @@ function openPrint(){
     toast('正在生成 PDF…');
     const d = new Date(), pad = n=>String(n).padStart(2,'0');
     const name = '练习卷-'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'.pdf';
-    const opts = {
-      margin:[0,0,0,0],
-      html2canvas:{scale:2, useCORS:true, backgroundColor:'#ffffff'},
-      jsPDF:{unit:'mm', format:'a4', orientation:'portrait'}
-    };
     const finish = function(pdf){
       const blob = pdf.output('blob');
       const file = new File([blob], name, {type:'application/pdf'});
@@ -687,18 +682,21 @@ function openPrint(){
             +'<div class="row" style="margin-top:12px"><button class="btn primary block" onclick="downloadPdfBlob()">⬇ 下载到本机</button></div>')
       );
     };
-    html2pdf().set(opts).from(sheet).toPdf().get('pdf').then(function(pdf){
-      // 空白兜底：生成的 PDF 过小（<10KB）说明没渲染出内容，克隆节点放屏内重渲染一次
+    // 生成期间卷面全屏可见（html2canvas 抓视口内可见元素最可靠）
+    const render = function(scale){
+      html2pdf().set({
+        margin:[0,0,0,0],
+        html2canvas:{scale:scale, useCORS:true, backgroundColor:'#ffffff'},
+        jsPDF:{unit:'mm', format:'a4', orientation:'portrait'}
+      }).from(sheet).toPdf().get('pdf');
+    };
+    render(2).then(function(pdf){
+      // 空白兜底：PDF 过小（<10KB）说明没渲染出内容，降精度重试一次
       if(pdf.output('blob').size < 10240){
-        const clone = sheet.cloneNode(true);
-        clone.classList.add('pdf-mode');
-        clone.style.left='0px'; clone.style.top='0px';
-        document.body.appendChild(clone);
         toast('重新排版中…');
-        html2pdf().set(opts).from(clone).toPdf().get('pdf').then(function(pdf2){
-          clone.remove(); finish(pdf2);
-        }).catch(function(e){
-          clone.remove(); sheet.classList.remove('pdf-mode');
+        render(1).then(function(pdf2){ finish(pdf2); })
+        .catch(function(e){
+          sheet.classList.remove('pdf-mode');
           toast('PDF 生成失败：'+((e&&e.message)||'请重试'));
         });
       }else{
