@@ -158,19 +158,14 @@
 
 项目为纯静态站点（index.html / app.js / app.css / data1-3.js / manifest.webmanifest / icon-*.png），上传到任意静态托管即可在手机上当 App 用（已配置 PWA：manifest + 手机图标，添加到主屏幕后全屏运行）。
 
-**Cloudflare Pages（推荐，国内访问较稳）**：
+**已上线（GitHub Pages）**：https://sdllsr.github.io/learning-system/ —— 手机浏览器打开 →「添加到主屏幕」即可全屏使用（PWA 已配置 manifest + 图标）。
 
-1. 登录 dash.cloudflare.com → 右上角「Sign up / Log in」→ 用 GitHub 账号登录并授权
-2. 左侧菜单 Workers & Pages → **Create** → 选 **Pages** 标签 → **Connect to Git** → 授权 GitHub
-3. GitHub 上新建仓库（如 `learning-system`），把项目 9 个文件全部上传（网页上传即可，无需 git 命令）
-4. 回到 Cloudflare：仓库选 `learning-system`；Build settings 保持默认（Framework: None，Build command 留空，Output dir 填 `/`）；点 **Save and Deploy**
-5. 部署完成后得到 `learning-system.pages.dev` 这样的网址；手机浏览器打开 → 菜单「添加到主屏幕」
+**更新流程**（改代码后）：
+1. 把改动文件上传到仓库 `sdllsr/learning-system`（GitHub 网页上传，或 API/curl 推送）
+2. **把 `index.html` 里所有 `?v=N` 的 N 加 1**（app.css / data1-3.js / app.js 都要改）——否则手机浏览器可能继续用旧缓存
+3. 等 Pages 构建完成（约 1 分钟），用户点「我的 → 强制刷新」即拿到新版本
 
-**GitHub Pages（备选）**：仓库 Settings → Pages → Source 选 `main` 分支、目录选 `/（root）` → Save。稍等几分钟得到 `用户名.github.io/learning-system`。
-
-**更新**：改任何文件后重新上传到仓库，Cloudflare 自动重新部署；手机刷新即生效。
-
-注意：数据存在各设备的浏览器 localStorage 中，**不同设备数据不互通**——换设备时用「我的 → 导出备份 / 导入恢复」或「☁️ 云备份 → 从云端恢复」迁移。
+> 数据存在各设备的浏览器 localStorage 中，**不同设备数据不互通**——换设备时用「我的 → 导出备份 / 导入恢复」或「☁️ 云备份 → 从云端恢复」迁移。
 
 ## 九、原型演示数据说明
 
