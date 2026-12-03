@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#3B7CFF">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="学习管理">
+<title>学习管理系统</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<div class="desktop-tip">💡 原型为手机端设计：请在浏览器「手机模式」（F12 切换设备）查看效果最佳</div>
+
+<div class="app" id="app">
+  <!-- 动态渲染区域 -->
+  <div id="content"></div>
+  <!-- 底部导航 -->
+  <nav class="tabs" id="tabs">
+    <button class="tab" data-screen="home"><span class="tab-ico">🏠</span><span>首页</span></button>
+    <button class="tab" data-screen="kp"><span class="tab-ico">📚</span><span>知识点</span></button>
+    <button class="tab" data-screen="stats"><span class="tab-ico">📊</span><span>统计</span></button>
+    <button class="tab" data-screen="profile"><span class="tab-ico">👤</span><span>我的</span></button>
+  </nav>
+</div>
+
+<!-- 打印试卷（仅打印时显示） -->
+<div id="printSheet" class="print-sheet"></div>
+
+<!-- 通用弹层 -->
+<div class="modal-mask" id="modalMask" hidden>
+  <div class="modal" id="modalBox"></div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="ai-loading" id="aiLoading" hidden>
+  <div class="ai-box">
+    <div class="ai-spinner"></div>
+    <div class="ai-text" id="aiText">正在连接 AI 出题引擎…</div>
+  </div>
+</div>
+
+<script src="data1.js"></script>
+<script src="data2.js"></script>
+<script src="data3.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
