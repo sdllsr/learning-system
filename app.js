@@ -668,15 +668,16 @@ function openPrint(){
     toast('正在生成 PDF…');
     const d = new Date(), pad = n=>String(n).padStart(2,'0');
     const name = '练习卷-'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'.pdf';
-    html2pdf().set({
+    const opts = {
       margin:[0,0,0,0],
       html2canvas:{scale:2, useCORS:true, backgroundColor:'#ffffff'},
       jsPDF:{unit:'mm', format:'a4', orientation:'portrait'}
-    }).from(sheet).toPdf().get('pdf').then(function(pdf){
-      sheet.classList.remove('pdf-mode');
+    };
+    const finish = function(pdf){
       const blob = pdf.output('blob');
       const file = new File([blob], name, {type:'application/pdf'});
       window.__pdfFile = file;
+      sheet.classList.remove('pdf-mode');
       const canShare = !!(navigator.share);
       openModal('<h3>PDF 已生成</h3><div class="mdesc">'+name+'（A4，共 '+items.length+' 题）</div>'
         +(canShare
@@ -685,7 +686,25 @@ function openPrint(){
           : '<div class="mdesc" style="margin-top:10px">当前浏览器不支持直接调起分享面板，请点下方按钮下载，再从手机「文件管理」里选择该 PDF 发送给微信好友。</div>'
             +'<div class="row" style="margin-top:12px"><button class="btn primary block" onclick="downloadPdfBlob()">⬇ 下载到本机</button></div>')
       );
-    }).catch(e=>{
+    };
+    html2pdf().set(opts).from(sheet).toPdf().get('pdf').then(function(pdf){
+      // 空白兜底：生成的 PDF 过小（<10KB）说明没渲染出内容，克隆节点放屏内重渲染一次
+      if(pdf.output('blob').size < 10240){
+        const clone = sheet.cloneNode(true);
+        clone.classList.add('pdf-mode');
+        clone.style.left='0px'; clone.style.top='0px';
+        document.body.appendChild(clone);
+        toast('重新排版中…');
+        html2pdf().set(opts).from(clone).toPdf().get('pdf').then(function(pdf2){
+          clone.remove(); finish(pdf2);
+        }).catch(function(e){
+          clone.remove(); sheet.classList.remove('pdf-mode');
+          toast('PDF 生成失败：'+((e&&e.message)||'请重试'));
+        });
+      }else{
+        finish(pdf);
+      }
+    }).catch(function(e){
       sheet.classList.remove('pdf-mode');
       toast('PDF 生成失败：'+((e&&e.message)||'请重试'));
     });
