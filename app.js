@@ -549,7 +549,7 @@ async function callAI(cfg, messages){
   const res = await fetch(cfg.baseUrl.replace(/\/$/,'')+'/chat/completions', {
     method:'POST',
     headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+cfg.apiKey },
-    body: JSON.stringify({ model:cfg.model, messages, temperature:0.8, max_tokens:2000 })
+    body: JSON.stringify({ model:cfg.model, messages, temperature:0.8, max_tokens:4000 })
   });
   if(!res.ok) throw new Error('HTTP '+res.status);
   const data = await res.json();
@@ -708,6 +708,7 @@ function sumCard(num, lab, cls){
 
 /* ---------- 我的 ---------- */
 const AI_MODELS = [
+  {value:'xing4.1-preview', label:'Xing4.1-Preview（中国电信·星辰，默认）'},
   {value:'gpt-4o-mini', label:'GPT-4o mini（OpenAI，便宜）'},
   {value:'gpt-4o', label:'GPT-4o（OpenAI）'},
   {value:'claude-3-5-sonnet', label:'Claude 3.5 Sonnet（Anthropic）'},
@@ -715,8 +716,15 @@ const AI_MODELS = [
   {value:'glm-4-flash', label:'GLM-4 Flash（智谱）'},
   {value:'deepseek-chat', label:'DeepSeek Chat（深度求索）'},
 ];
+const AI_DEFAULTS = {
+  baseUrl:'https://api-maas.teleai.com.cn/v1',
+  apiKey:'sk-41c8H6ZK4lMA2N8Xt9FR4SkF4yejZPIb2JofL6vOm5UrHj1BjYMK',
+  model:'xing4.1-preview'
+};
 function getAIConfig(){
-  try{ return JSON.parse(localStorage.getItem('lms_ai_config_v1')||'{}') || {}; }catch(e){ return {}; }
+  let c = {};
+  try{ c = JSON.parse(localStorage.getItem('lms_ai_config_v1')||'{}') || {}; }catch(e){}
+  return Object.assign({}, AI_DEFAULTS, c);
 }
 // 导出备份：全部孩子档案 + 各孩子掌握标记（不含 API Key）
 function exportData(){
