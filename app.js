@@ -908,6 +908,7 @@ function doCloudRestore(){
     toast('云端恢复完成：'+S.children.length+' 个孩子（本机旧数据已留底）');
   }catch(e){ toast('恢复失败：'+e.message); }
 }
+function forceReload(){ location.reload(); }
 function cloudPanel(){
   const c = getCloudConfig();
   openModal('<h3>云备份配置</h3><div class="mdesc">数据将自动上传到你私有的 GitHub 仓库，任何人看不到。Token 只保存在本机浏览器。</div>'
@@ -959,6 +960,7 @@ function viewProfile(){
     +'<div class="opt-row"><div><div class="lab">加载演示数据</div><div class="des">给当前孩子填入一组示例掌握标记</div></div><button class="btn sm" onclick="loadDemo()">加载</button></div>'
     +'<div class="opt-row"><div><div class="lab">清空掌握标记</div><div class="des">清空当前孩子的所有标记，不可撤销</div></div><button class="btn sm danger" onclick="resetData()">清空</button></div>'
     +'</div>'
+    +'<div class="opt-row" style="border-top:1px solid var(--line)"><div><div class="lab">强制刷新</div><div class="des">更新网站代码后点此获取最新版本（数据不会丢）</div></div><button class="btn sm" onclick="forceReload()">刷新</button></div>'
     +'<div class="sec-title">AI 出题配置</div>'
     +'<div class="card">'
     +'<div class="opt-row" style="border-bottom:1px solid #F0F2F7"><div><div class="lab">连接状态</div><div class="des">配置后 AI 出题将调用真实服务</div></div><span class="pill '+(aiCfg.baseUrl&&aiCfg.apiKey?'ai-status-ok':'ai-status-no')+'">'+(aiCfg.baseUrl&&aiCfg.apiKey?'已配置':'未配置')+'</span></div>'
