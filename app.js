@@ -834,12 +834,24 @@ async function cloudBackupNow(){
       try{ payload.statuses[ch.id] = JSON.parse(localStorage.getItem(statusKey(ch.id))||'{}'); }catch(e){}
     });
     const body = { message:'auto backup '+payload.at.slice(0,16), content: b64(JSON.stringify(payload,null,2)) };
-    // 文件已存在时带 sha，避免冲突
-    try{
-      const cur = await fetchJson(cloudApiUrl(), c.token);
-      if(cur && cur.sha) body.sha = cur.sha;
-    }catch(e){}
-    await fetchJson(cloudApiUrl(), c.token, 'PUT', body);
+    // 文件已存在时带 sha，避免冲突；失败（如 409 版本冲突/网络抖动）则重新读取 sha 再重试一次
+    let ok = false;
+    for(let attempt=0; attempt<2 && !ok; attempt++){
+      try{
+        try{
+          const cur = await fetchJson(cloudApiUrl(), c.token);
+          if(cur && cur.sha) body.sha = cur.sha; else delete body.sha;
+        }catch(e){ delete body.sha; }
+        await fetchJson(cloudApiUrl(), c.token, 'PUT', body);
+        ok = true;
+      }catch(e){
+        if(attempt===0 && String(e.message||'').indexOf('409')>=0){
+          await new Promise(r=>setTimeout(r,1500));
+          continue;
+        }
+        throw e;
+      }
+    }
     localStorage.setItem('lms_last_cloud_backup', payload.at);
     return true;
   }catch(e){ toast('云备份失败：'+(e.message||'请检查 Token 与网络')); return false; }
