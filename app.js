@@ -157,9 +157,6 @@ function loadChildren(){
   if(!Array.isArray(arr) || !arr.length){
     arr = [{id:'c1', name:'小明', school:'', grade:7, off:[]}];
     saveChildren();
-    // 首次启动：载入一份演示掌握状态，方便直接看到统计效果；可在「我的」里清空
-    loadDemoStatus();
-    try{ const o={}; KPS.forEach(k=>o[k.id]=k.status); localStorage.setItem(statusKey('c1'), JSON.stringify(o)); }catch(e){}
   }
   S.children = arr;
   S.childId = arr[0].id;
